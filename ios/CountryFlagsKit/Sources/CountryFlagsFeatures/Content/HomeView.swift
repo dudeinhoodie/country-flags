@@ -58,7 +58,7 @@ public struct HomeView: View {
     /// The flags the paused sitting still owes, for its card (#514).
     @State private var resumeCards: [LearningCardRecord] = []
     /// The flags met on this phone, most recently answered first, for the
-    /// known tile's mosaic (#512). A picture of the figure, not a count:
+    /// known tile's album (#512). A picture of the figure, not a count:
     /// the figure is the backend's.
     @State private var knownFlags: [LearningCardRecord] = []
     /// The main colour of each flag in the deck fan, for the hero's wash
@@ -326,14 +326,12 @@ public struct HomeView: View {
 
     /// The two figure tiles, waiting (#518). They are the first thing the
     /// numbers fill, so the shape that holds their place is theirs: two tiles
-    /// side by side, the height a tile settles at.
+    /// side by side, each with its symbol, its figure and its word still
+    /// blank.
     private var tileLoader: some View {
         HStack(spacing: DesignTokens.Spacing.tileGap) {
             ForEach(0..<2, id: \.self) { _ in
-                SkeletonBlock(
-                    height: DesignTokens.Layout.homeTileContentHeight + 2 * DesignTokens.Spacing.medium,
-                    radius: DesignTokens.Radius.large
-                )
+                HomeFigureTileSkeleton()
             }
         }
         // The line in the card below already says the screen is loading.
@@ -776,7 +774,7 @@ public struct HomeView: View {
     /// different days, so the first figure is the countries met at all, which
     /// moves with every new card, and the second is what those grow into. The
     /// card with one bar under both became two tiles in the agreed design: the
-    /// known one on a blurred mosaic of the flags met, the learned one green
+    /// known one with the flags met laid across its top, the learned one green
     /// with the seal. The bar and the explanation line went with the card;
     /// the tiles say the same with a picture each.
     ///
@@ -1017,13 +1015,13 @@ public struct HomeView: View {
 
         heroColors = await colors(of: Array(fanCards.prefix(3)))
 
-        // The mosaic's flags: every card this phone has an answer for, the
+        // The album's flags: every card this phone has an answer for, the
         // latest first, looked up in the deck that holds them all.
         if case .ready(let sections, _, _) = store.catalog, let deck = recommended(sections) {
             let met = states.values
                 .filter { $0.state != "NEW" }
                 .sorted { $0.updatedAt > $1.updatedAt }
-                .prefix(Self.mosaicSize)
+                .prefix(Self.albumSize)
                 .map(\.learningCardID)
             let byID = Dictionary(
                 await store.cards(inDeck: deck.id).map { ($0.id, $0) },
@@ -1033,8 +1031,8 @@ public struct HomeView: View {
         }
     }
 
-    /// As many flags as the mosaic has cells.
-    private static let mosaicSize = 16
+    /// As many flags as the known tile's album can show at its fullest.
+    private static let albumSize = 16
 
     /// The main colour of each card's flag, in the fan's order. A flag whose
     /// artwork cannot be read is skipped rather than given a default, so the

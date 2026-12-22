@@ -433,9 +433,8 @@ struct StudyLoadingView: View {
         VStack(spacing: DesignTokens.Spacing.large) {
             HStack {
                 Capsule()
-                    .fill(.ultraThinMaterial)
+                    .skeleton()
                     .frame(width: DesignTokens.Layout.progressPlaceholderWidth, height: DesignTokens.Layout.minimumTouchTarget * 0.75)
-                    .skeletonPulse()
                 Spacer()
                 Button(action: onClose) {
                     Image(systemName: "xmark")
@@ -454,19 +453,17 @@ struct StudyLoadingView: View {
             Spacer(minLength: 0)
 
             RoundedRectangle(cornerRadius: DesignTokens.Radius.large, style: .continuous)
-                .fill(.ultraThinMaterial)
+                .skeleton()
                 .aspectRatio(DesignTokens.Card.aspectRatio, contentMode: .fit)
                 .frame(maxWidth: .infinity)
-                .skeletonPulse()
                 .accessibilityLabel(L10n.contentLoading)
                 .accessibilityIdentifier(AccessibilityIdentifier.contentLoadingLabel)
 
             Spacer(minLength: 0)
 
             Capsule()
-                .fill(.ultraThinMaterial)
+                .skeleton()
                 .frame(height: DesignTokens.Layout.actionHeight)
-                .skeletonPulse()
         }
     }
 }

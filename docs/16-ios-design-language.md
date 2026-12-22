@@ -180,9 +180,14 @@ practical reason principle 1 exists.
     per-region review tiles on Home, and the catalog's deck rows. Glass lets
     the coloured scene through, and on a card whose subject is a continent the
     tint read as a gradient the card does not mean.
-- A colour wash belongs to three blocks only: the known tile (a blurred mosaic
-  of known flags), the learned tile (green with a seal watermark) and the deck
+- Colour belongs to three blocks only: the known tile (the flags met, laid
+  across its top), the learned tile (green with a seal watermark) and the deck
   hero (a wash from the next flags' colours). No other card is tinted.
+- A placeholder for content that has not arrived (`SkeletonBlock`, or any
+  shape through `skeleton()`) is a soft fill with no outline, in the shape of
+  what it stands for: a tile's placeholder is a tile with its figure and its
+  word blank, not an empty box. A drawn edge makes a placeholder read as a
+  thing; a screen of outlined boxes reads as a wireframe.
 
 ### 4.6 Iconography
 
@@ -229,6 +234,15 @@ board (node `74:1123`), which holds every block below as a component.
 - **Figures.** Known and learned are two small tiles side by side, each a
   button to the Progress tab: the figure in the rounded hero numeral, a caption
   under it, the symbol at the top left.
+  - The known tile is the flat surface with the flags met lying across its top
+    like stickers in an album: sharp, slightly turned, each with its own aspect
+    and the flag surface's hairline. The album fades out above the figure, so
+    no text is ever laid over a flag, at any text size. The first flags are
+    placed where none is cut by the tile's edge. The flags are the tile's
+    symbol; it carries no other.
+  - The learned tile is green with the seal as a watermark. At zero it is the
+    flat surface with the same watermark, fainter, and only the small seal
+    green. It has no dashed or outlined "empty" state.
 - **Action card.** One shape for every "do this now" block ("Пора повторить",
   "Тренировка на паузе"): the title and the count on one line, the deck's name
   on its own line under them, a flag strip, then one white button. Glass.
@@ -237,15 +251,30 @@ board (node `74:1123`), which holds every block below as a component.
 - **One white button per screen.** A state with nothing to do, such as a
   finished day, shows none; a second door to the same deck is a quiet row with a
   chevron.
-- **Continent cards.** Flat surface, the silhouette at the bottom trailing
-  corner, the name and one line at the bottom leading corner.
-  - On Home, progress fills the silhouette from the bottom: white for the share
-    of the deck that is known, the learned green for the share that is learned.
-    With nothing started the silhouette is one soft colour.
+- **Continent cards.** Flat surface. The continent has the trailing side and
+  the words the leading one, and neither is drawn over the other: on a small
+  card the continent is the top row with the name and one line under it, on
+  the wide card they stand side by side.
+  - On Home, progress fills the silhouette from the bottom in white at three
+    strengths, the three the progress bar uses: faint where nothing is reached,
+    dimmer for the share known, solid for the share learned. Each level passes
+    into the next over a short ramp, so a share of a few percent is a glow
+    along the coast and not a row of crumbs. With nothing started the
+    silhouette is one soft colour.
+  - The learned count stands beside the green seal in the card's top leading
+    corner, absent until there is one to count. It is the only green on the
+    card: a continent in a white band and a green band read as a flag of its
+    own.
   - In the catalog the silhouette is always one colour (white at 55 %) and is
     never filled; progress lives in the row's bar.
 - **Success mark.** The green seal is the only mark of a remembered card on the
   session result. A missed card carries no mark at all, never a red one.
+
+The known tile, the empty learned tile, the continent cards and the loading
+placeholders were redrawn in code on 2026-12-22. The Figma boards still show
+the earlier drawing of them; where the two differ, this section is the
+reference, with renders of both in
+[design/home-tiles](design/home-tiles/README.md).
 
 ## 5. Motion
 
@@ -261,6 +290,12 @@ board (node `74:1123`), which holds every block below as a component.
 - Lists and grids use the system's own transitions.
 - No ambient loops, no parallax, no animation that blocks input. Grading buttons
   are hittable as soon as the back of the card is visible.
+- The one loop is the sheen on loading placeholders, and it runs only while
+  something is loading. It is one band of light for the whole screen, not one
+  per placeholder: it enters at the top leading corner, crosses every
+  placeholder at the same moment it would reach that point of the screen, and
+  leaves at the bottom trailing corner. It travels one way and rests between
+  passes. Under Reduce Motion the placeholders are still.
 
 ## 6. Haptics
 
