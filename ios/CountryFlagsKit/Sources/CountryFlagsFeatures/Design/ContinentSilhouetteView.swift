@@ -79,10 +79,10 @@ struct ContinentSilhouetteView: View {
     let code: String
     var opacity: Double = 0.45
     /// Shares of the region's deck known and learned (#517). When either is
-    /// above zero the shape fills from the bottom: white up to the known
-    /// share, the learned green up to the learned share, over a dim ground.
-    /// The catalogue never passes them: there the continent is one colour
-    /// and the row's bar carries the progress.
+    /// above zero the shape fills from the bottom in one colour at three
+    /// strengths: bright up to the learned share, dimmer up to the known
+    /// share, the faint ground above. The catalogue never passes them: there
+    /// the continent is one colour and the row's bar carries the progress.
     var known: Double = 0
     var learned: Double = 0
 
@@ -118,33 +118,74 @@ struct ContinentSilhouetteView: View {
                     return
                 }
                 // Filled from the bottom of the drawn shape, the way a glass
-                // fills: each share is a band clipped out of the same path.
-                context.fill(path, with: .color(.white.opacity(Self.groundOpacity)))
-                for (share, color) in [
-                    (known, Color.white.opacity(Self.knownOpacity)),
-                    (learned, DesignTokens.Colors.learned),
-                ] where share > 0 {
-                    let height = scale * min(1, share)
-                    var band = context
-                    band.clip(
-                        to: Path(
-                            CGRect(
-                                x: 0,
-                                y: offsetY + scale - height,
-                                width: size.width,
-                                height: height
-                            )
-                        )
+                // fills: one gradient over the whole path, its stops at the
+                // two shares.
+                context.fill(
+                    path,
+                    with: .linearGradient(
+                        Gradient(
+                            stops: Self.fillStops(known: known, learned: learned, ground: opacity)
+                        ),
+                        startPoint: CGPoint(x: 0, y: offsetY + scale),
+                        endPoint: CGPoint(x: 0, y: offsetY)
                     )
-                    band.fill(path, with: .color(color))
-                }
+                )
             }
             .accessibilityHidden(true)
         }
     }
 
-    /// The part of the shape nothing has reached yet, and the known part:
-    /// white at two strengths, so the learned green is the only colour.
-    private static let groundOpacity = 0.14
-    private static let knownOpacity = 0.6
+    /// The fill from the bottom of the shape (0) to its top (1).
+    ///
+    /// White at three strengths, as the progress bar beside a deck's name is,
+    /// so a continent and that bar say the same thing the same way. The
+    /// levels used to be two flat bands, white and the learned green, and a
+    /// continent in two hard stripes read as a flag of its own. Each level
+    /// now passes into the next over a short ramp, and a share of a few
+    /// percent is a glow along the coast rather than a row of crumbs.
+    ///
+    /// The ground is the strength the shape has before anything is started,
+    /// so the first answer in a region lights part of its continent and dims
+    /// none of it.
+    static func fillStops(known: Double, learned: Double, ground: Double) -> [Gradient.Stop] {
+        let learned = min(1, max(0, learned))
+        // Known includes learned, and a deck republished smaller can report
+        // otherwise; the fill never lets the brighter level pass the dimmer.
+        let known = min(1, max(learned, known))
+        let gap = known - learned
+        let ramp = gap > 0 ? min(rampHalf, gap / 2) : rampHalf
+
+        var stops: [Gradient.Stop] = []
+        func add(_ location: Double, _ opacity: Double) {
+            stops.append(
+                Gradient.Stop(color: .white.opacity(opacity), location: min(1, max(0, location)))
+            )
+        }
+
+        let knownOpacity = max(Self.knownOpacity, ground)
+        var level = learned > 0 ? learnedOpacity : (known > 0 ? knownOpacity : ground)
+        add(0, level)
+        if learned > 0, learned < 1 {
+            let next = gap > 0 ? knownOpacity : ground
+            add(learned - ramp, level)
+            add(learned + ramp, next)
+            level = next
+        }
+        if gap > 0, known < 1 {
+            add(known - ramp, level)
+            add(known + ramp, ground)
+            level = ground
+        }
+        add(1, level)
+        return stops
+    }
+
+    /// The known and the learned strengths. With the ground under them they
+    /// are the three steps `ProgressTrackView` takes: its track, its reach
+    /// and its solid part.
+    private static let knownOpacity = 0.5
+    private static let learnedOpacity = 1.0
+    /// Half the height of the ramp between two levels, as a share of the
+    /// shape's height.
+    private static let rampHalf = 0.05
 }

@@ -262,94 +262,99 @@ struct SkeletonBlock: View {
 
     var body: some View {
         RoundedRectangle(cornerRadius: radius, style: .continuous)
-            .fill(.white.opacity(0.06))
+            .skeleton()
             .frame(height: height)
-            .overlay {
-                RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .strokeBorder(.white.opacity(DesignTokens.Card.borderOpacity), lineWidth: 1)
-            }
-            .sheen(radius: radius)
     }
 }
 
-/// Light travelling across a pane of glass, for the moment before content
-/// arrives.
+extension Shape {
+    /// This shape as something that has not arrived yet: a soft fill, lighter
+    /// at the top, that the screen's one sheen crosses.
+    ///
+    /// No outline. The placeholders used to be boxes with a drawn edge, and an
+    /// edge is what makes a box look like a thing: a screen of them read as a
+    /// wireframe of empty frames rather than as content on its way.
+    func skeleton() -> some View {
+        fill(
+            LinearGradient(
+                colors: [.white.opacity(0.11), .white.opacity(0.06)],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+        )
+        .modifier(Sheen(shape: self))
+    }
+}
+
+/// Light crossing the screen, for the moment before content arrives.
 ///
-/// The placeholder used to be a slab of material dimming and brightening on
-/// the spot, which is the house style of every loading screen and none of this
-/// app's: the scene here is dark and lit from behind, and things in it catch
-/// light rather than pulse. A sheen crossing the pane says the same thing —
-/// this is coming — in the language the rest of the app is written in, and it
-/// travels one way, so it reads as progress rather than as a heartbeat.
-private struct Sheen: ViewModifier {
-    let radius: CGFloat
-    @State private var phase: CGFloat = -1
+/// One band for the whole screen, not one per placeholder. Each placeholder
+/// draws the part of the band that lies over it, placed by where the
+/// placeholder is on the screen, so a line of text, a tile and a button are
+/// lit by the same light as it passes: it enters at the top leading corner,
+/// leans, and leaves at the bottom trailing one. It used to run across every
+/// block separately, a wide block's quickly and a narrow one's slowly, and a
+/// screen of blocks flickered out of step.
+///
+/// It travels one way, so it reads as progress rather than as a heartbeat,
+/// and it rests off the screen between passes.
+private struct Sheen<S: Shape>: ViewModifier {
+    let shape: S
+    @State private var phase: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         content
             .overlay {
-                GeometryReader { proxy in
-                    let width = proxy.size.width
-                    LinearGradient(
-                        colors: [
-                            .white.opacity(0),
-                            .white.opacity(0.16),
-                            .white.opacity(0),
-                        ],
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    )
-                    .frame(width: width * 0.55)
-                    .offset(x: phase * width)
-                    .blur(radius: 8)
+                // Still with reduced motion: the fill alone is enough to read
+                // as "not content yet".
+                if !reduceMotion {
+                    GeometryReader { proxy in
+                        let frame = proxy.frame(in: .global)
+                        LinearGradient(
+                            stops: [
+                                Gradient.Stop(color: .white.opacity(0), location: 0),
+                                Gradient.Stop(color: .white.opacity(0.04), location: 0.25),
+                                Gradient.Stop(color: .white.opacity(0.13), location: 0.5),
+                                Gradient.Stop(color: .white.opacity(0.04), location: 0.75),
+                                Gradient.Stop(color: .white.opacity(0), location: 1),
+                            ],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                        // Tall enough to cover the placeholder once it leans.
+                        .frame(width: Self.width, height: proxy.size.height * 1.2 + Self.width)
+                        .rotationEffect(.degrees(Self.lean))
+                        .position(
+                            // Where the band is on the screen, less where this
+                            // placeholder is: lower rows are reached later, by
+                            // as much as the band leans.
+                            x: phase * Self.travel - Self.width
+                                - frame.minX - frame.midY * Self.slope,
+                            y: proxy.size.height / 2
+                        )
+                    }
+                    .clipShape(shape)
+                    .allowsHitTesting(false)
                 }
-                .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
-                .allowsHitTesting(false)
             }
             .onAppear {
-                // Still with reduced motion: the pane keeps its own faint fill,
-                // which is enough to read as "not content yet".
                 guard !reduceMotion else { return }
-                withAnimation(.linear(duration: 1.6).repeatForever(autoreverses: false)) {
-                    phase = 1.6
+                withAnimation(.linear(duration: Self.period).repeatForever(autoreverses: false)) {
+                    phase = 1
                 }
             }
     }
-}
 
-extension View {
-    fileprivate func sheen(radius: CGFloat) -> some View {
-        modifier(Sheen(radius: radius))
-    }
-}
-
-/// The breath a placeholder takes while its content is on the way.
-///
-/// A still skeleton is indistinguishable from a hang; the slow fade says the
-/// screen is waiting, not stuck. With reduced motion the skeleton holds still,
-/// as everything else does.
-private struct SkeletonPulse: ViewModifier {
-    @State private var isDimmed = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    func body(content: Content) -> some View {
-        content
-            .opacity(isDimmed ? 0.45 : 1)
-            .animation(
-                reduceMotion
-                    ? nil
-                    : .easeInOut(duration: 0.9).repeatForever(autoreverses: true),
-                value: isDimmed
-            )
-            .onAppear { isDimmed = true }
-    }
-}
-
-extension View {
-    func skeletonPulse() -> some View {
-        modifier(SkeletonPulse())
-    }
+    private static var width: CGFloat { 200 }
+    /// How far the band leans from upright, in degrees, and the same as a
+    /// slope: points sideways per point down.
+    private static var lean: Double { 18 }
+    private static var slope: CGFloat { 0.325 }
+    /// From before the leading edge at the top of the screen to past the
+    /// trailing edge at the bottom of the tallest phone.
+    private static var travel: CGFloat { 1200 }
+    private static var period: TimeInterval { 2 }
 }
 
 extension View {
